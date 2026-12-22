@@ -33,6 +33,8 @@ It runs on your own machine, and by default nothing goes out until you approve i
 
 Coming soon: a hosted version of Company Scout, at sellbird.ai.
 
+> Company Scout is a branded fork of Sellbird. It retains the upstream AGPL-3.0-only licence and notices; see [LICENSE](LICENSE) and the upstream project history for attribution.
+
 ## Inside your agent
 
 New in 0.5: Company Scout lives where you already work, in Claude Code, Claude desktop and Codex. Run `sellbird connect` once (or press **Connect** in the dashboard), then ask your agent **"What needs me?"** or **"What did you do overnight?"**. It answers with a card in the chat: what Company Scout did, what waits for your OK, how each campaign is doing. One click opens the full app beside the chat, already signed in.
