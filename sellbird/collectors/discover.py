@@ -1486,6 +1486,75 @@ class ScavioSearch(ScavioProvider):
         return out
 
 
+class MYSBackendSearch(DiscoveryProvider):
+    """Search through MYS AI Backend; provider credentials never live on Oracle."""
+
+    key = "mys_ai_backend"
+    label = "MYS AI Backend (central search)"
+    kind = "serp"
+    rank_codes = ()
+    blurb = ("Search through MYS central AI using its configured provider routing "
+             "and fallback. No separate Serper, Exa or Tavily keys on this server.")
+    cost_note = "Uses central MYS AI search allowances; tracked by the backend"
+    free_tier = "Uses the MYS Designs AI Backend account"
+    env_keys = ("mys_ai_backend_url", "company_scout_api_key")
+    caveat = ("Search results are discovery evidence, not guaranteed Google rank "
+              "positions. No SERP_RANK signal is recorded.")
+
+    def estimate(self, queries):
+        # Provider usage and monthly caps are enforced by the central backend.
+        return 0.0
+
+    async def fetch(self, client, env, query):
+        base = str(env.get("mys_ai_backend_url") or "").strip().rstrip("/")
+        key = str(env.get("company_scout_api_key") or "").strip()
+        if urlparse(base).scheme != "https" or not urlparse(base).netloc:
+            raise RuntimeError("MYS AI Backend URL must be a valid HTTPS URL.")
+        try:
+            response = await client.post(
+                f"{base}/api/company-scout/search",
+                headers={"Authorization": f"Bearer {key}",
+                         "Content-Type": "application/json"},
+                json={"query": query.keyword(), "limit": min(30, max(1, query.depth))},
+            )
+        except httpx.HTTPError:
+            raise RuntimeError("MYS AI Backend request failed; try again later.") from None
+        if response.status_code in (401, 403, 429):
+            reasons = {401: "machine credential rejected", 403: "access refused",
+                       429: "central usage limit reached"}
+            raise ProviderExhausted(f"MYS AI Backend: {reasons[response.status_code]}")
+        if response.status_code >= 400:
+            raise RuntimeError(f"MYS AI Backend returned HTTP {response.status_code}.")
+        try:
+            payload = response.json()
+        except ValueError:
+            raise RuntimeError("MYS AI Backend returned invalid JSON.") from None
+        if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+            raise RuntimeError("MYS AI Backend returned an invalid search response.")
+        out = []
+        for item in payload["results"][:min(30, max(1, query.depth))]:
+            if not isinstance(item, dict):
+                continue
+            url = str(item.get("url") or "").strip()
+            domain = normalize_domain(url)
+            if not domain or not url.startswith(("https://", "http://")):
+                continue
+            title = str(item.get("title") or "").strip()
+            out.append(Business(
+                name=business_name(title, domain),
+                raw_title=title,
+                domain=domain,
+                website=url,
+                location=query.location,
+                category=query.term,
+                has_website=True,
+                keyword=query.keyword(),
+                source_url=url,
+                provider=self.key,
+            ))
+        return out
+
+
 PROVIDERS: dict[str, DiscoveryProvider] = {
     p.key: p for p in (
         OpenStreetMap(),
@@ -1496,6 +1565,7 @@ PROVIDERS: dict[str, DiscoveryProvider] = {
         Serper(),
         ScavioMaps(),
         ScavioSearch(),
+        MYSBackendSearch(),
     )
 }
 

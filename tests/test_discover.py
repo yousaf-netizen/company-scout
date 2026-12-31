@@ -796,7 +796,11 @@ def test_provider_menu_explains_cost_and_configuration():
     assert menu["dataforseo_listings"]["env_keys"] == [
         "DATAFORSEO_LOGIN", "DATAFORSEO_PASSWORD"]
     for entry in menu.values():
-        assert entry["blurb"] and entry["cost_note"] and entry["signup_url"]
+        assert entry["blurb"] and entry["cost_note"]
+        if entry["key"] != "mys_ai_backend":
+            assert entry["signup_url"]
+    # This provider uses the existing MYS account; it has no separate signup.
+    assert menu["mys_ai_backend"]["signup_url"] == ""
 
 
 def test_the_default_provider_needs_no_account():
@@ -1770,3 +1774,61 @@ async def test_osm_maps_food_and_drink_terms():
     assert provider._tags("esnaf lokantası") == ["amenity=restaurant"]
     assert provider._tags("meyhane") == ["amenity=restaurant", "amenity=bar"]
     assert provider._tags("kafe") == ["amenity=cafe"]
+
+
+@pytest.mark.asyncio
+async def test_mys_ai_backend_adapter_uses_central_gateway_and_normalizes_results():
+    provider = D.MYSBackendSearch()
+    env = {
+        "mys_ai_backend_url": "https://ai.example.com",
+        "company_scout_api_key": "machine-fixture",
+    }
+    seen = {}
+
+    def handler(request):
+        seen["url"] = str(request.url)
+        seen["auth"] = request.headers.get("authorization")
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, json={
+            "ok": True, "agent": "company-scout", "provider": "exa",
+            "count": 1,
+            "results": [{
+                "title": "Northstar Software | SaaS platform",
+                "url": "https://northstarsoftware.co.uk",
+                "content": "Manchester software company",
+            }],
+        })
+
+    async with _client(handler) as client:
+        rows = await provider.fetch(client, env, D.DiscoveryQuery(
+            term="SaaS", location="Manchester, UK", depth=30))
+
+    assert seen["url"] == "https://ai.example.com/api/company-scout/search"
+    assert seen["auth"] == "Bearer machine-fixture"
+    assert seen["body"] == {"query": "SaaS Manchester, UK", "limit": 30}
+    assert len(rows) == 1
+    assert rows[0].domain == "northstarsoftware.co.uk"
+    assert rows[0].website == "https://northstarsoftware.co.uk"
+    assert rows[0].provider == "mys_ai_backend"
+    assert rows[0].rank is None
+
+
+@pytest.mark.asyncio
+async def test_mys_ai_backend_adapter_fails_closed_on_auth_rejection():
+    provider = D.MYSBackendSearch()
+
+    async with _client(lambda request: httpx.Response(401)) as client:
+        with pytest.raises(D.ProviderExhausted, match="credential rejected"):
+            await provider.fetch(client, {
+                "mys_ai_backend_url": "https://ai.example.com",
+                "company_scout_api_key": "bad-key",
+            }, D.DiscoveryQuery(term="SaaS", location="Manchester, UK"))
+
+
+def test_mys_ai_backend_provider_requires_only_central_credentials():
+    provider = D.MYSBackendSearch()
+    assert provider.missing_keys({}) == ["mys_ai_backend_url", "company_scout_api_key"]
+    assert provider.configured({
+        "mys_ai_backend_url": "https://ai.example.com",
+        "company_scout_api_key": "machine-fixture",
+    })
