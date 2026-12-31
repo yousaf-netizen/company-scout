@@ -796,7 +796,11 @@ def test_provider_menu_explains_cost_and_configuration():
     assert menu["dataforseo_listings"]["env_keys"] == [
         "DATAFORSEO_LOGIN", "DATAFORSEO_PASSWORD"]
     for entry in menu.values():
-        assert entry["blurb"] and entry["cost_note"] and entry["signup_url"]
+        assert entry["blurb"] and entry["cost_note"]
+        if entry["key"] != "mys_ai_backend":
+            assert entry["signup_url"]
+    # This provider uses the existing MYS account; it has no separate signup.
+    assert menu["mys_ai_backend"]["signup_url"] == ""
 
 
 def test_the_default_provider_needs_no_account():
