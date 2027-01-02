@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   Sellbird: dashboard styles
+   Company Scout: dashboard styles
 
    The rules this sheet follows:
 
@@ -66,15 +66,15 @@
   --surface: #FFFFFF; --subtle: #F2F5F3; --hover: #F6F8F7; --chip: #F2F5F3;
   --line: #E3E8E5; --line2: #D3DAD6; --field-edge: #7F8A94;
   --fg: #15212A; --fg2: #56636D; --fg3: #6B767E;
-  --accent: #244B62; --accent-h: #1B3A4C; --on: #FFFFFF; --soft: #E9F0F4;
+  --accent: #9643FF; --accent-h: #7D2FE2; --on: #FFFFFF; --soft: #F3EAFE;
   --accent-line: #C9DAE4; --chart-muted: #BFD3DF;
   --good: #16794A; --good-bg: #E7F4EC;
   --wait: #8A4B06; --wait-bg: #FCF2DF;
   --bad:  #AB2A1F; --bad-bg:  #FCEBE9;
-  --active: #244B62; --active-bg: #E9F0F4;
+  --active: #9643FF; --active-bg: #F3EAFE;
   --note: #56636D; --note-bg: #F2F5F3;
   --track: #E3E8E5; --canvas: #E9ECE9;
-  --c1: #244B62; --c2: #B4621A; --c3: #6B7F2A; --c4: #7A4E8C;
+  --c1: #9643FF; --c2: #B4621A; --c3: #6B7F2A; --c4: #7A4E8C;
   --dock-shadow: 0 0 0 1px rgb(24 44 58 / .08), 0 2px 4px rgb(24 44 58 / .08), 0 18px 40px -12px rgb(24 44 58 / .35);
   --shadow-pop: 0 0 0 1px rgb(24 44 58 / .08), 0 16px 40px -12px rgb(24 44 58 / .3);
   color-scheme: light;
@@ -202,8 +202,8 @@ svg.icon { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: no
 /* The real signature file, drawn as a mask so it takes the text colour. */
 .logo {
   display: block; height: 22px; aspect-ratio: 136.161 / 32; background: currentColor;
-  -webkit-mask: url('/static/sellbird-signature.svg') center / contain no-repeat;
-          mask: url('/static/sellbird-signature.svg') center / contain no-repeat;
+  -webkit-mask: url('/static/company-scout-signature.svg') center / contain no-repeat;
+          mask: url('/static/company-scout-signature.svg') center / contain no-repeat;
 }
 .engine {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0;
@@ -1108,7 +1108,7 @@ table.clip td { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
 a.btn, a.btn:hover { text-decoration: none; }
 .warmup-actions .form-input { flex: 1 1 200px; min-height: 36px; min-width: 0; }
 
-/* "Harvey is now Sellbird", once after an upgrade (loadRenameNotice). */
+/* "Harvey is now Company Scout", once after an upgrade (loadRenameNotice). */
 .rename-card { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); margin-bottom: var(--sp-4); }
 .rename-card h3 { margin: 0 0 4px; }
 .rename-card p { margin: 0; }
@@ -1403,7 +1403,7 @@ button.row { border-radius: 0; }
   .w:not(.pad) > .row, .w:not(.pad) > button.row { padding: 12px 4px; }
 }
 
-/* Everything Sellbird does: one card per part of the suite, with its state. */
+/* Everything Company Scout does: one card per part of the suite, with its state. */
 .tally { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 22px; }
 .tally b { font: 600 var(--fs-body)/1 var(--sans); }
 .tally .bar { flex: 1 1 200px; height: 8px; min-width: 120px; }
@@ -1901,7 +1901,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .linkq:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @container app (max-width: 480px) { .rstep { padding: 10px 16px; column-gap: 12px; } .rstep::before { left: 27.5px; } .linkq { grid-column: 2; justify-self: start; padding-left: 0; } }
 
-/* People: a quiet way to what Sellbird looks for. */
+/* People: a quiet way to what Company Scout looks for. */
 .lookfor { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 6px 0 8px; border-radius: var(--r-ctl);
   font: 500 12.5px/1 var(--sans); color: var(--fg2); text-decoration: none; white-space: nowrap; }
 .lookfor .chev { width: 14px; height: 14px; }

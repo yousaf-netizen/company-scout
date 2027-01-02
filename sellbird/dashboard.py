@@ -1,4 +1,4 @@
-"""Sellbird Dashboard — local web UI to set up, control, and monitor Sellbird."""
+"""Company Scout Dashboard — local web UI to set up, control, and monitor Company Scout."""
 
 import asyncio
 import hashlib
@@ -62,7 +62,7 @@ def _resolve_config_file() -> Path:
 
 # No /docs, /redoc or /openapi.json: the API is for this UI only, and every
 # route except the static shell needs the token (see dashboard_auth).
-app = FastAPI(title="Sellbird Dashboard", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Company Scout Dashboard", docs_url=None, redoc_url=None, openapi_url=None)
 token_store = auth.TokenStore(TOKEN_FILE)
 agent_token_store = auth.TokenStore(AGENT_TOKEN_FILE)
 # Sign-in codes for the agent's browser pane, and the sessions they open.
@@ -117,7 +117,7 @@ app.add_middleware(home_middleware)
 async def _not_on_hosted(request: Request, exc: NotOnHosted):
     return JSONResponse(exc.payload, status_code=409)
 
-# Sellbird process tracking
+# Company Scout process tracking
 _sellbird_process: subprocess.Popen | None = None
 _sellbird_started_at: datetime | None = None
 _env_lock = asyncio.Lock()
@@ -222,7 +222,7 @@ def _write_env_file(updates: dict[str, str]):
 
 
 def _check_sellbird_pid() -> int | None:
-    """Check if there's a running Sellbird process from a PID file."""
+    """Check if there's a running Company Scout process from a PID file."""
     global _sellbird_process, _sellbird_started_at
     if _sellbird_process and _sellbird_process.poll() is None:
         return _sellbird_process.pid
@@ -269,7 +269,7 @@ async def get_setup_status():
 
     # 1. Venv
     checks.append({
-        "id": "venv", "label": "Install Sellbird",
+        "id": "venv", "label": "Install Company Scout",
         # An installed app (pipx) has no checkout venv to make.
         "done": (not is_checkout(PACKAGE_ROOT)) or (PACKAGE_ROOT / ".venv").is_dir(),
         "required": True,
@@ -296,12 +296,12 @@ async def get_setup_status():
         provider_done = _has("GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET") and \
             (PROJECT_ROOT / "data" / "gmail_token.json").is_file()
         provider_help = ("Add your Google OAuth client ID and secret in Sending and keys, then sign "
-                         "in under Set up, Inboxes (or run 'sellbird gmail auth').")
+                         "in under Set up, Inboxes (or run 'company-scout gmail auth').")
     elif provider == "microsoft":
         provider_done = _has("M365_CLIENT_ID") and \
             (PROJECT_ROOT / "data" / "m365_token.json").is_file()
         provider_help = ("Add your Microsoft 365 client and tenant IDs in Sending and keys, then sign "
-                         "in under Set up, Inboxes (or run 'sellbird microsoft auth').")
+                         "in under Set up, Inboxes (or run 'company-scout microsoft auth').")
     elif provider == "smtp":
         provider_done = _has("SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD")
         provider_help = "Enter your SMTP host, username, and password in Sending and keys."
@@ -341,19 +341,19 @@ async def get_setup_status():
         except Exception:
             pass
     checks.append({
-        "id": "config", "label": "Tell Sellbird about your company",
+        "id": "config", "label": "Tell Company Scout about your company",
         "done": config_valid,
         "required": True,
-        "help": "What you sell and who you sell to. Fill in Your company, or ask your agent to train Sellbird on your website.",
+        "help": "What you sell and who you sell to. Fill in Your company, or ask your agent to train Company Scout on your website.",
     })
 
     # 6. Product trained
     product_trained = (PROJECT_ROOT / "skills" / "product_knowledge.md").exists()
     checks.append({
-        "id": "product_trained", "label": "Teach Sellbird your product",
+        "id": "product_trained", "label": "Teach Company Scout your product",
         "done": product_trained,
         "required": True,
-        "help": "Sellbird reads your website to learn what you sell. Ask your agent: \"Train Sellbird on my website.\"",
+        "help": "Company Scout reads your website to learn what you sell. Ask your agent: \"Train Company Scout on my website.\"",
     })
 
     # 7. LinkedIn (optional)
@@ -395,7 +395,7 @@ async def get_setup_status():
         "required": provider != "instantly",
         "help": ("A new mailbox needs 2-4 weeks of warmup before cold email, and warmup "
                  "keeps it out of spam after that. We recommend TrulyInbox: connect it and "
-                 "Sellbird shows whether your mailbox is warmed."),
+                 "Company Scout shows whether your mailbox is warmed."),
         "link": ti.AFFILIATE_URL,
     })
 
@@ -412,7 +412,7 @@ async def get_setup_status():
         "done": bool(finding) or paid_finding,
         "required": False,
         "shown": True,
-        "help": ("Sellbird finds both for free: businesses from OpenStreetMap, people from each "
+        "help": ("Company Scout finds both for free: businesses from OpenStreetMap, people from each "
                  "company's own site. When the free list runs thin, these are the ones we recommend."),
         "recommend": [recommended.job("businesses"), recommended.job("people")],
         "disclosure": recommended.DISCLOSURE,
@@ -456,12 +456,12 @@ FINDING_CHOICE_KEY = "finding_sources_choice"
 # Every part of the suite: where it lives, and what "on" means for it here.
 # A part that only the hosted product can do (it needs a public address) is
 # listed as such and has no button.
-SUITE_STATES = {"on": "On", "set": "Needs setting up", "off": "Off", "hosted": "Coming with hosted Sellbird"}
+SUITE_STATES = {"on": "On", "set": "Needs setting up", "off": "Off", "hosted": "Coming with hosted Company Scout"}
 
 
 @app.get("/api/suite")
 async def get_suite():
-    """Everything Sellbird does, each part with its state (on, needs setting
+    """Everything Company Scout does, each part with its state (on, needs setting
     up, off) and the screen that sets it up. Read only."""
     from sellbird import texting
     from sellbird.integrations import trulyinbox as ti
@@ -528,7 +528,7 @@ async def get_suite():
                      "on" if watches else "off", "mentionsetup", f"{watches} watched" if watches else ""),
                 part("Phone line", "Answers calls and books visits. Needs an address the internet can reach.",
                      "hosted", ""),
-                part("Hosted forms", "A form Sellbird hosts on your own address.", "hosted", ""),
+                part("Hosted forms", "A form Company Scout hosts on your own address.", "hosted", ""),
             ]},
             {"name": "Meetings and pipeline", "parts": [
                 part("Your booking link", "Replies offer your own booking link, and a booking stops follow-ups.",
@@ -536,7 +536,7 @@ async def get_suite():
                 part("Stages and deals", "Everyone by stage, with deal value, next step and history.", "on", "prospects"),
                 part("Events and webhooks", "Send every reply, lead, booking and stage change to your other tools.",
                      "on" if hooks else "off", "events"),
-                part("Your agent", "Your coding agent reads Sellbird and drafts for you. Never sends on its own.",
+                part("Your agent", "Your coding agent reads Company Scout and drafts for you. Never sends on its own.",
                      "off" if agent_off else "on", "agent"),
             ]},
         ]
@@ -637,7 +637,7 @@ async def get_settings():
     def is_set(k):
         return bool((env_vars.get(k) or "").strip())
 
-    # Gmail is authorized once sellbird gmail auth has stored a token file.
+    # Gmail is authorized once company-scout gmail auth has stored a token file.
     gmail_token = (PROJECT_ROOT / "data" / "gmail_token.json").is_file()
 
     return {
@@ -660,7 +660,7 @@ async def get_settings():
         "imap_port": env_vars.get("IMAP_PORT", ""),
         "imap_username": env_vars.get("IMAP_USERNAME", ""),
         "imap_password_set": is_set("IMAP_PASSWORD"),
-        # Microsoft 365: ids aren't secret (no client secret: Sellbird signs
+        # Microsoft 365: ids aren't secret (no client secret: Company Scout signs
         # in as a public client with PKCE); the token file means signed in.
         "m365_client_id": env_vars.get("M365_CLIENT_ID", ""),
         "m365_tenant_id": env_vars.get("M365_TENANT_ID", ""),
@@ -695,7 +695,7 @@ async def save_env_settings(request: Request):
                     return JSONResponse({"success": False, "message": f"{key} must be text."},
                                         status_code=400)
                 value = str(value)
-                # A port Sellbird can't parse would stop it starting at all.
+                # A port Company Scout can't parse would stop it starting at all.
                 if key.endswith("_PORT") and value.strip() and not value.strip().isdigit():
                     return JSONResponse({"success": False, "message": f"{key} must be a number."},
                                         status_code=400)
@@ -765,7 +765,7 @@ async def trulyinbox_connect(request: Request):
 
 @app.get("/api/rename-notice")
 async def get_rename_notice():
-    """Whether to say "Harvey is now Sellbird": once, after an upgrade moved files."""
+    """Whether to say "Harvey is now Company Scout": once, after an upgrade moved files."""
     from sellbird import legacy
     return {"show": legacy.welcome_pending(legacy.PROJECT_ROOT)}
 
@@ -830,10 +830,10 @@ async def suggest_offer():
         ideas = await suggest_offers(brain, config)
     except Exception as e:
         logger.warning(f"Offer suggestions failed: {e}")
-        return JSONResponse({"error": "Sellbird couldn't come up with offers just now. Try again."},
+        return JSONResponse({"error": "Company Scout couldn't come up with offers just now. Try again."},
                             status_code=502)
     if not ideas:
-        return JSONResponse({"error": "Sellbird couldn't come up with offers just now. Try again."},
+        return JSONResponse({"error": "Company Scout couldn't come up with offers just now. Try again."},
                             status_code=502)
     return {"ideas": ideas}
 
@@ -879,7 +879,7 @@ async def save_offer_route(request: Request):
 
 @app.get("/api/company")
 async def get_company():
-    """Your company: everything Sellbird writes from, and any offer your agent proposed."""
+    """Your company: everything Company Scout writes from, and any offer your agent proposed."""
     from sellbird.config import load_config
     from sellbird.offer import PROPOSED_KEY, company_view
     try:
@@ -1013,7 +1013,7 @@ async def export_companies():
 @app.get("/api/companies/{company_id}/profile")
 async def get_company_profile(company_id: str):
     """One company's facts for its detail card: the register row plus what
-    Sellbird observed on its site (latest value per signal, with the page)."""
+    Company Scout observed on its site (latest value per signal, with the page)."""
     rows = await query_db("SELECT * FROM companies WHERE id = ?", (company_id,))
     if not rows:
         return JSONResponse({"error": "not found"}, status_code=404)
@@ -1096,12 +1096,12 @@ async def get_feedback(entity_type: str, entity_id: str):
     return rows
 
 
-# ── Sellbird Controls ──
+# ── Company Scout Controls ──
 
 
 @app.get("/api/sellbird/status")
 async def get_sellbird_status():
-    """Check if Sellbird is currently running."""
+    """Check if Company Scout is currently running."""
     pid = _check_sellbird_pid()
     started = _sellbird_started_at.isoformat() if _sellbird_started_at else None
     try:
@@ -1116,15 +1116,15 @@ async def get_sellbird_status():
 
 @app.post("/api/sellbird/start")
 async def start_sellbird():
-    """Start Sellbird's heartbeat loop as a subprocess."""
+    """Start Company Scout's heartbeat loop as a subprocess."""
     global _sellbird_process, _sellbird_started_at
 
     if _check_sellbird_pid():
-        return {"success": False, "message": "Sellbird is already running."}
+        return {"success": False, "message": "Company Scout is already running."}
     from sellbird.main import _needs_setup
     if _needs_setup():
         return {"success": False,
-                "message": "Sellbird isn't set up yet. Run `sellbird setup` in a terminal first."}
+                "message": "Company Scout isn't set up yet. Run `sellbird setup` in a terminal first."}
 
     # Ensure data dir exists
     (PROJECT_ROOT / "data").mkdir(parents=True, exist_ok=True)
@@ -1152,8 +1152,8 @@ async def start_sellbird():
             # Child holds its own copies of the fds; don't leak ours.
             log_handle.close()
     except Exception as e:
-        logger.warning("Failed to start Sellbird: %s", e)
-        return {"success": False, "message": f"Failed to start Sellbird: {e}"}
+        logger.warning("Failed to start Company Scout: %s", e)
+        return {"success": False, "message": f"Failed to start Company Scout: {e}"}
     _sellbird_started_at = datetime.now()
     # The loop writes its own PID file once it holds the loop lock. Writing
     # the child's PID here would overwrite a running loop's record if this
@@ -1163,12 +1163,12 @@ async def start_sellbird():
 
 @app.post("/api/sellbird/stop")
 async def stop_sellbird():
-    """Stop the Sellbird subprocess."""
+    """Stop the Company Scout subprocess."""
     global _sellbird_process, _sellbird_started_at
 
     pid = _check_sellbird_pid()
     if not pid:
-        return {"success": False, "message": "Sellbird is not running."}
+        return {"success": False, "message": "Company Scout is not running."}
 
     own = _sellbird_process if _sellbird_process and _sellbird_process.pid == pid else None
 
@@ -1195,12 +1195,12 @@ async def stop_sellbird():
                 pass
             await asyncio.sleep(0.5)
     except OSError as e:
-        logger.warning("Couldn't signal Sellbird (pid %s): %s", pid, e)
+        logger.warning("Couldn't signal Company Scout (pid %s): %s", pid, e)
 
     if alive():
         # Started by another user, or from an elevated terminal on Windows.
         return {"success": False,
-                "message": f"Couldn't stop Sellbird (pid {pid}). Stop it where it was started."}
+                "message": f"Couldn't stop Company Scout (pid {pid}). Stop it where it was started."}
 
     _sellbird_process = None
     _sellbird_started_at = None
@@ -1539,7 +1539,7 @@ async def get_leads():
         config = _events_config()
         inbound = getattr(config, "inbound", None)
         leads_ = await state.get_leads(limit=200)
-        # The inbox a form's emails should go to: the first one Sellbird
+        # The inbox a form's emails should go to: the first one Company Scout
         # reads, or the sender address from the config.
         boxes = await query_db("SELECT address FROM mailboxes WHERE state != 'removed' ORDER BY created_at LIMIT 1")
         inbox = (boxes[0]["address"] if boxes else "") or (getattr(getattr(config, "persona", None), "email", "") or "")
@@ -1634,7 +1634,7 @@ def _load_dotenv_now() -> None:
 
 @app.get("/api/mentions")
 async def get_mentions():
-    """What is watched, what was found, where Sellbird looks and whether each
+    """What is watched, what was found, where Company Scout looks and whether each
     source can run. Text in a mention was written by a stranger: data only."""
     from sellbird import mentions
     try:
@@ -1714,7 +1714,7 @@ async def check_mentions(request: Request):
 @app.post("/api/mentions/{mention_id}")
 async def update_mention_route(mention_id: str, request: Request):
     """Sort a mention, note it, or draft its reply: any of {"kind", "note",
-    "reply"}. The reply is text to copy. Sellbird never posts."""
+    "reply"}. The reply is text to copy. Company Scout never posts."""
     from sellbird import mentions
     body = await _json_body(request)
     state = _state()
@@ -1754,7 +1754,7 @@ async def mention_status(mention_id: str, request: Request):
 @app.get("/api/social")
 async def get_social():
     """The playbooks and which are on, posts waiting for you, approved posts
-    not yet posted, and recent ones. Sellbird posts nothing itself."""
+    not yet posted, and recent ones. Company Scout posts nothing itself."""
     from sellbird import social
     try:
         state = _state()
@@ -1948,7 +1948,7 @@ async def send_test_event():
     payload = {"id": "evt_test_" + uuid.uuid4().hex[:12], "type": events.TEST_EVENT,
                "created_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
                "api_version": events.API_VERSION,
-               "data": {"message": "A test event from your Sellbird dashboard."}}
+               "data": {"message": "A test event from your Company Scout dashboard."}}
     results = []
     async with httpx.AsyncClient(timeout=events.TIMEOUT_SECONDS, follow_redirects=False) as client:
         for ep, shown in zip(endpoints, events.describe_endpoints(config)):
@@ -1998,9 +1998,9 @@ def _email_record_checks(domain: str, selector: str) -> list[dict]:
 
 @app.get("/api/email-records")
 async def get_email_records(domain: str = ""):
-    """MX, SPF, DKIM and DMARC for each domain Sellbird sends from, read from
+    """MX, SPF, DKIM and DMARC for each domain Company Scout sends from, read from
     public DNS, with what to change for anything that is not right. Read only:
-    Sellbird never writes a DNS record."""
+    Company Scout never writes a DNS record."""
     from sellbird import deliverability as d
     from sellbird.config import load_config
     try:
@@ -2030,7 +2030,7 @@ EMAIL_RECORD_DOMAINS_MAX = 10
 
 @app.get("/api/suppressions")
 async def get_suppressions():
-    """Everyone Sellbird will never email, and why: opted out, bounced,
+    """Everyone Company Scout will never email, and why: opted out, bounced,
     complained, or added by you. The record you may be asked to show."""
     try:
         state = _state()
@@ -2066,7 +2066,7 @@ async def add_suppression_api(request: Request):
 
 @app.post("/api/suppressions/{suppression_id}/remove")
 async def remove_suppression_api(suppression_id: str):
-    """Let Sellbird email them again. Yours alone: the agent can never call this."""
+    """Let Company Scout email them again. Yours alone: the agent can never call this."""
     state = _state()
     await state.init_db()
     if not await state.remove_suppression(suppression_id):
@@ -2104,7 +2104,7 @@ def _csv_safe(value) -> str:
 
 @app.get("/api/agent")
 async def get_agent():
-    """Whether your coding agent may reach Sellbird, what it is allowed to
+    """Whether your coding agent may reach Company Scout, what it is allowed to
     do, and every call it has made (method, path and outcome; never a body)."""
     state = _state()
     await state.init_db()
@@ -2121,7 +2121,7 @@ async def get_agent():
     }
 
 
-# Sellbird's own workers. Their work is the agent's (the brain thinks for
+# Company Scout's own workers. Their work is the agent's (the brain thinks for
 # each); "user" and "dashboard" are the person; "agent" is the MCP agent.
 _ENGINE_WORKERS = {"scout", "writer", "sender", "handler", "analyst", "discover", "profile",
                    "sellbird", "trainer"}
@@ -2129,7 +2129,7 @@ _YOU = {"user", "dashboard"}
 
 
 def _agent_name() -> str:
-    """The thinking agent's name, from the brain Sellbird is set to use."""
+    """The thinking agent's name, from the brain Company Scout is set to use."""
     from sellbird.config import load_config
     try:
         cfg = load_config(str(_resolve_config_file()))
@@ -2232,13 +2232,13 @@ async def set_agent_access(request: Request):
     return {"success": True, "access": access, "panes_signed_out": signed_out}
 
 
-# ── Connect buttons: put Sellbird into the agents on this machine ──
+# ── Connect buttons: put Company Scout into the agents on this machine ──
 
 
 def _yours_alone(request: Request):
     """Only the person's own dashboard sign-in. A browser pane the agent
     opened (principal "pane") counts as you for reading and everyday work,
-    but never for what gives the agent more reach: wiring Sellbird into an
+    but never for what gives the agent more reach: wiring Company Scout into an
     agent, letting the agent back in, resuming sending, autopilot."""
     if getattr(request.state, "principal", "") != "user":
         return _refuse("Only you can do this, from your own dashboard link, not from a "
@@ -2248,7 +2248,7 @@ def _yours_alone(request: Request):
 
 @app.get("/api/agents/connect")
 async def agents_connect_list(request: Request):
-    """The agents found on this machine and whether Sellbird is in each."""
+    """The agents found on this machine and whether Company Scout is in each."""
     refused = _yours_alone(request)
     if refused:
         return refused
@@ -2772,7 +2772,7 @@ async def get_outbox_api():
     try:
         state = _state()
         await state.init_db()
-        # A send cut off mid-way shows up under Didn't send even when Sellbird
+        # A send cut off mid-way shows up under Didn't send even when Company Scout
         # isn't running.
         await state.fail_stale_sending_outbox()
         return {
@@ -2837,7 +2837,7 @@ async def set_sending_mode(request: Request):
     if refused:
         return refused
     if mode == "autopilot" and body.get("confirm") != "autopilot":
-        return _refuse('Type "autopilot" to confirm: Sellbird will send email without asking you.', 400)
+        return _refuse('Type "autopilot" to confirm: Company Scout will send email without asking you.', 400)
     path = _resolve_config_file()
     try:
         set_require_approval(mode == "approval", path)
@@ -2944,14 +2944,14 @@ async def outbox_edit(item_id: str, request: Request):
         return JSONResponse({"success": False, "message": str(e)}, status_code=500)
 
 
-# A hand send is only offered to someone Sellbird could still email: never to
+# A hand send is only offered to someone Company Scout could still email: never to
 # someone who replied, opted out, bounced or was already contacted.
 HAND_SENDABLE_STATUSES = ("new", "queued")
 HAND_SENDABLE_EMAIL = ("verified", "risky")
 
 
 def _sellbird_can_send() -> bool:
-    """Can Sellbird send email itself (a connected mailbox, or Instantly)?
+    """Can Company Scout send email itself (a connected mailbox, or Instantly)?
 
     Sending by hand from the dashboard is only offered when it can't: with
     two senders, any timing gap between them emails someone twice. If the
@@ -2975,7 +2975,7 @@ def _sellbird_can_send() -> bool:
 
 def _extra_inboxes_connected() -> bool:
     """Whether an inbox besides the main one is connected (sellbird inboxes):
-    Sellbird sends from it even while the main mailbox isn't signed in."""
+    Company Scout sends from it even while the main mailbox isn't signed in."""
     import sqlite3
     if not Path(DB_PATH).exists():
         return False
@@ -2988,7 +2988,7 @@ def _extra_inboxes_connected() -> bool:
 
 
 def _send_as() -> str:
-    """The address Sellbird sends as, so Gmail opens the right account."""
+    """The address Company Scout sends as, so Gmail opens the right account."""
     try:
         from sellbird.config import load_config
         return load_config().persona.email or ""
@@ -3009,7 +3009,7 @@ def _compliance_view() -> dict:
 
 
 async def _sellbird_committed_ids() -> set[str]:
-    """Everyone Sellbird has approved or sent mail for (Outbox or Instantly).
+    """Everyone Company Scout has approved or sent mail for (Outbox or Instantly).
 
     Approved mail can be going out at this moment, so these people are past
     the point where a hand send can be recorded safely. So is anyone whose
@@ -3039,7 +3039,7 @@ async def _hand_sent_ids() -> set[str]:
 
 
 async def _sellbird_sent_to(prospect_id: str) -> bool:
-    """Did Sellbird itself email this person (native send, or an Instantly campaign)?
+    """Did Company Scout itself email this person (native send, or an Instantly campaign)?
 
     A send in flight, or cut off mid-way, counts: it may have reached them.
     """
@@ -3091,10 +3091,10 @@ async def mark_prospect_sent(prospect_id: str, request: Request):
                 return {"success": True, "sent": True, "already": True}
             if current not in HAND_SENDABLE_STATUSES:
                 # A reply, opt-out or close is never touched; neither is
-                # someone Sellbird already emailed.
+                # someone Company Scout already emailed.
                 return {"success": True, "sent": True, "status": current}
-            # Allowed even when Sellbird can send: recording "I already emailed
-            # them" can only ever stop Sellbird sending. Not once Sellbird has
+            # Allowed even when Company Scout can send: recording "I already emailed
+            # them" can only ever stop Company Scout sending. Not once Company Scout has
             # approved or sent mail to them, though: that may be going out now.
             # The marker goes down FIRST: a drain that checks after this sees
             # it and cancels; one that checked before only holds an approved
@@ -3102,10 +3102,10 @@ async def mark_prospect_sent(prospect_id: str, request: Request):
             await state.set_setting(key, current)
             if prospect_id in await _sellbird_committed_ids():
                 await state.delete_setting(key)
-                return _refuse("Sellbird has already approved or sent an email to this person. "
+                return _refuse("Company Scout has already approved or sent an email to this person. "
                                "Check the Outbox.")
             await state.update_prospect_status(prospect_id, "contacted")
-            # Anything Sellbird had queued for them must not go out as well.
+            # Anything Company Scout had queued for them must not go out as well.
             changed = await state.cancel_pending_outbox_for_prospect(
                 prospect_id, reason=HAND_SENT_REASON)
         else:
@@ -3113,7 +3113,7 @@ async def mark_prospect_sent(prospect_id: str, request: Request):
                 if current in HAND_SENDABLE_STATUSES:
                     return {"success": True, "sent": False}
                 if current == "contacted":
-                    # Setting them back would make Sellbird write and send again.
+                    # Setting them back would make Company Scout write and send again.
                     return _refuse("This wasn't marked as sent by hand here, so it stays sent.")
                 return {"success": True, "sent": True, "status": current}
             if current != "contacted":
@@ -3127,7 +3127,7 @@ async def mark_prospect_sent(prospect_id: str, request: Request):
             changed = await state.restore_hand_cancelled_outbox(
                 prospect_id, reason=HAND_SENT_REASON)
         if sent:
-            # Open in Gmail adds today's footer; remember it as Sellbird's text.
+            # Open in Gmail adds today's footer; remember it as Company Scout's text.
             footer = _compliance_view()["footer"]
             await state.remember_footer_lines(footer.split("\n"))
         await state.log_action(
@@ -3222,16 +3222,16 @@ async def get_campaigns():
             tuple(ids),
         ) if ids else []
         row["send_as"] = send_as
-        # A cold email sent by hand needs the same footer Sellbird adds.
+        # A cold email sent by hand needs the same footer Company Scout adds.
         row["footer"] = footer
         for r in row["recipients"]:
             r["sent_by_hand"] = r["id"] in hand_sent
-            # "I already emailed them": always recordable before Sellbird commits.
+            # "I already emailed them": always recordable before Company Scout commits.
             r["can_mark_sent"] = (
                 r["id"] not in hand_sent and r["id"] not in committed
                 and (r.get("status") or "new") in HAND_SENDABLE_STATUSES
             )
-            # The Gmail button: only when Sellbird can't send itself.
+            # The Gmail button: only when Company Scout can't send itself.
             r["can_send_by_hand"] = (
                 r["can_mark_sent"] and not sellbird_sends
                 and (r.get("email_status") or "guess") in HAND_SENDABLE_EMAIL
@@ -3260,7 +3260,7 @@ async def get_opt_out(prospect_id: str):
                     ("rule", "matched", "why", "message", "conversation_id")})
         out["at"] = last["at"]
     elif status == "opted_out" or history:
-        # Opted out before Sellbird kept reasons (and maybe undone since):
+        # Opted out before Company Scout kept reasons (and maybe undone since):
         # show the last thing they wrote.
         for c in await query_db(
                 "SELECT id, thread_json, updated_at FROM conversations "
@@ -3330,7 +3330,7 @@ async def get_conversations(awaiting: bool = False):
         LEFT JOIN prospects p ON c.prospect_id = p.id
         ORDER BY c.updated_at DESC LIMIT 100
     """)
-    # The stored thread holds replies and Sellbird's answers; the cold emails
+    # The stored thread holds replies and Company Scout's answers; the cold emails
     # a reply answers live in the Outbox. Attach those (sent ones only) and
     # any answer still waiting for approval, so the page shows the exchange.
     pids = sorted({r["prospect_id"] for r in rows if r.get("prospect_id")})
@@ -3363,7 +3363,7 @@ async def get_conversations(awaiting: bool = False):
 
 
 async def _awaiting_reply() -> list[dict]:
-    """Prospects Sellbird emailed who haven't replied yet, shaped like a
+    """Prospects Company Scout emailed who haven't replied yet, shaped like a
     conversation so the tab can show every sent email, not only the ones
     that got an answer. Read-only: no conversation row is created, and the
     card moves to the real conversation the moment a reply arrives."""
@@ -3401,10 +3401,10 @@ async def _awaiting_reply() -> list[dict]:
 
 @app.post("/api/conversations/{convo_id}/status")
 async def set_conversation_status(convo_id: str, request: Request):
-    """Close a conversation, or hand one Sellbird escalated back to it.
+    """Close a conversation, or hand one Company Scout escalated back to it.
 
-    Sellbird answers new replies only on open conversations, so "open" means
-    "Sellbird, carry on" and "closed" means it's done."""
+    Company Scout answers new replies only on open conversations, so "open" means
+    "Company Scout, carry on" and "closed" means it's done."""
     try:
         data = await request.json()
     except Exception:
@@ -3990,8 +3990,8 @@ async def get_live_status():
         if isinstance(ids, list):
             drafted.update(i for i in ids if isinstance(i, str))
     sent = {p["id"] for p in prospects if p.get("status") in SENT_STATUSES}
-    # Who is left for the user to send by hand: only when Sellbird can't send
-    # itself, and never someone Sellbird has queued, sent to, or can't reach.
+    # Who is left for the user to send by hand: only when Company Scout can't send
+    # itself, and never someone Company Scout has queued, sent to, or can't reach.
     sellbird_sends = _sellbird_can_send()
     awaiting_review = await _scalar("SELECT COUNT(*) FROM outbox WHERE status = 'pending_review'")
     by_hand: set[str] = set()
@@ -4075,7 +4075,7 @@ async def get_live_status():
 
     next_tab = ""   # where the next step is done, when it's done in the dashboard
     if reading or finding:
-        next_up = "Wait. Sellbird is working. This page updates by itself."
+        next_up = "Wait. Company Scout is working. This page updates by itself."
     elif finding_emails:
         next_up = "Wait. Emails are being found."
     elif stopped:
@@ -4162,15 +4162,15 @@ async def get_today():
             "unprofiled": unprofiled_count,
         }
 
-        # Ordered by how much it blocks Sellbird from doing anything at all.
+        # Ordered by how much it blocks Company Scout from doing anything at all.
         brain = await _brain_status()
         if brain.get("status") == "paused":
-            who = "Codex" if brain.get("provider") == "codex" else "Sellbird's model"
+            who = "Codex" if brain.get("provider") == "codex" else "Company Scout's model"
             items.append({
                 "key": "brain-paused", "tone": "bad",
-                "title": f"{who} is paused, so Sellbird is waiting",
+                "title": f"{who} is paused, so Company Scout is waiting",
                 "detail": (str(brain.get("reason") or "It can't be used right now.")[:300] +
-                           " Replies and queued emails are untouched; Sellbird resumes "
+                           " Replies and queued emails are untouched; Company Scout resumes "
                            "once it's fixed. sellbird status --check says what's wrong."),
                 "action": "Open the log", "tab": "controls",
             })
@@ -4180,9 +4180,9 @@ async def get_today():
         if rules_problem:
             items.append({
                 "key": "email-rules", "tone": "bad",
-                "title": "Sellbird isn't writing emails: your email rules can't be used",
+                "title": "Company Scout isn't writing emails: your email rules can't be used",
                 "detail": (f"{rules_problem}. Fix the file, or clear writer.email_rules "
-                           "to use Sellbird's built-in rules."),
+                           "to use Company Scout's built-in rules."),
                 "action": "Open the log", "tab": "controls",
             })
 
@@ -4227,7 +4227,7 @@ async def get_today():
                        if c.get("required") and not c.get("done")]
             items.append({
                 "key": "setup", "tone": "warn",
-                "title": "Finish setting Sellbird up",
+                "title": "Finish setting Company Scout up",
                 # "Add your keys, connect your email": one sentence, not three titles.
                 "detail": ", ".join(m if i == 0 else m[:1].lower() + m[1:] for i, m in enumerate(missing[:3]))
                           or "Some required steps are incomplete.",
@@ -4240,7 +4240,7 @@ async def get_today():
                 "title": (f"{len(proposed)} signal waiting for your confirmation"
                           if len(proposed) == 1
                           else f"{len(proposed)} signals waiting for your confirmation"),
-                "detail": ("Sellbird won't collect anything you haven't approved. "
+                "detail": ("Company Scout won't collect anything you haven't approved. "
                            "Confirm which signals define a good prospect for you."),
                 "action": "Review signals", "tab": "signals",
             })
@@ -4279,7 +4279,7 @@ async def get_today():
                 "key": "leads", "tone": "warn",
                 "title": ("1 new lead has no answer yet" if leads_waiting == 1
                           else f"{leads_waiting} new leads have no answer yet"),
-                "detail": ("Someone reached out. Sellbird drafts a first answer on its next cycle, "
+                "detail": ("Someone reached out. Company Scout drafts a first answer on its next cycle, "
                            "or your agent can. A drafted answer waits in the Outbox."),
                 "action": "Open leads", "tab": "leads",
             })
@@ -4291,7 +4291,7 @@ async def get_today():
                 "key": "social", "tone": "warn",
                 "title": ("1 social post drafted" if posts_waiting == 1
                           else f"{posts_waiting} social posts drafted"),
-                "detail": "Each waits for your approval. Nothing is posted until you say so, and Sellbird never posts itself.",
+                "detail": "Each waits for your approval. Nothing is posted until you say so, and Company Scout never posts itself.",
                 "action": "Review", "tab": "social",
             })
 
@@ -4311,7 +4311,7 @@ async def get_today():
                 "key": "needs-human", "tone": "bad",
                 "title": (f"{needs_human} conversation needs you" if needs_human == 1
                           else f"{needs_human} conversations need you"),
-                "detail": ("Sellbird stopped and handed these over: an escalation, or a "
+                "detail": ("Company Scout stopped and handed these over: an escalation, or a "
                            "reply it had no safe answer for. Reply yourself, then close "
                            "it or hand it back."),
                 "action": "Read them", "tab": "conversations",
@@ -4334,7 +4334,7 @@ async def get_today():
                 "key": "replies", "tone": "good",
                 "title": (f"{open_convos} live conversation" if open_convos == 1
                           else f"{open_convos} live conversations"),
-                "detail": "People replied. Check how Sellbird is handling them.",
+                "detail": "People replied. Check how Company Scout is handling them.",
                 "action": "Read conversations", "tab": "conversations",
             })
 
@@ -4344,7 +4344,7 @@ async def get_today():
         return {"items": [], "stats": stats, "error": str(e)}
 
 
-# ── Signals: Sellbird proposes, the user confirms ──
+# ── Signals: Company Scout proposes, the user confirms ──
 #
 # Nothing is collected until a human has said yes to it. This is the gate the
 # whole prospecting pipeline hangs off: collectors ask `state.confirmed_signal_codes()`
@@ -4353,7 +4353,7 @@ async def get_today():
 CATEGORY_META = {
     "discovery": {
         "label": "Discovery: who exists",
-        "blurb": "How Sellbird finds businesses at all, and how visible they are. "
+        "blurb": "How Company Scout finds businesses at all, and how visible they are. "
                  "This is the only stage that costs money.",
     },
     "profile": {
@@ -4737,7 +4737,7 @@ for _router in _extensions.registry().routers:
 
 def build_app(*, guard: Middleware | None = None, routers: Sequence[APIRouter] = ()) -> FastAPI:
     """A fresh app serving the module-level ``app``'s routes, middleware and
-    exception handlers, for a server that runs Sellbird for someone else.
+    exception handlers, for a server that runs Company Scout for someone else.
 
     ``routers`` come first, so they win over a built-in route on the same
     path. The built-in routes are mounted live, not copied: a route added to
@@ -4765,7 +4765,7 @@ def start_dashboard(host: str = "127.0.0.1", port: int = 5555):
     except (DashboardSetupError, auth.TokenError) as e:
         raise DashboardSetupError(str(e)) from e
 
-    print(f"\n  Sellbird Dashboard running. Open this link to unlock it:\n\n    {url}\n")
+    print(f"\n  Company Scout Dashboard running. Open this link to unlock it:\n\n    {url}\n")
     print(f"  The token is stored in {token_store.path} (owner-only). Keep the link")
     print("  private; anyone with it can use the dashboard. Press Ctrl+C to stop.\n")
     if os.name == "nt":
